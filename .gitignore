@@ -5,3 +5,7 @@ DerivedData/
 xcuserdata/
 release/*.dmg
 release/*.app
+
+# Local-only artwork and test logs
+/generated_images/
+/test-results/
