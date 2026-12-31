@@ -1,0 +1,31 @@
+Test Suite 'All tests' started at 2026-12-31 08:05:30.314.
+Test Suite 'NotchFitTests.xctest' started at 2026-12-31 08:05:30.317.
+Test Suite 'PreferenceTests' started at 2026-12-31 08:05:30.317.
+Test Case '-[NotchFitTests.PreferenceTests testApplyAndVerify]' started.
+Test Case '-[NotchFitTests.PreferenceTests testApplyAndVerify]' passed (0.001 seconds).
+Test Case '-[NotchFitTests.PreferenceTests testDefaultsCommandsAndMissing]' started.
+Test Case '-[NotchFitTests.PreferenceTests testDefaultsCommandsAndMissing]' passed (0.000 seconds).
+Test Case '-[NotchFitTests.PreferenceTests testFileBackupPersistsAcrossInstances]' started.
+Test Case '-[NotchFitTests.PreferenceTests testFileBackupPersistsAcrossInstances]' passed (0.004 seconds).
+Test Case '-[NotchFitTests.PreferenceTests testInitialReadFailureDoesNotWrite]' started.
+Test Case '-[NotchFitTests.PreferenceTests testInitialReadFailureDoesNotWrite]' passed (0.000 seconds).
+Test Case '-[NotchFitTests.PreferenceTests testOriginalIsSavedOnlyOnceAndMissingIsPreserved]' started.
+Test Case '-[NotchFitTests.PreferenceTests testOriginalIsSavedOnlyOnceAndMissingIsPreserved]' passed (0.000 seconds).
+Test Case '-[NotchFitTests.PreferenceTests testPartialFailureRollsBack]' started.
+Test Case '-[NotchFitTests.PreferenceTests testPartialFailureRollsBack]' passed (0.000 seconds).
+Test Case '-[NotchFitTests.PreferenceTests testRollbackFailureReported]' started.
+Test Case '-[NotchFitTests.PreferenceTests testRollbackFailureReported]' passed (0.000 seconds).
+Test Case '-[NotchFitTests.PreferenceTests testUnexpectedTypeAndTimeoutFailSafely]' started.
+Test Case '-[NotchFitTests.PreferenceTests testUnexpectedTypeAndTimeoutFailSafely]' passed (0.000 seconds).
+Test Case '-[NotchFitTests.PreferenceTests testVerificationMismatchRollsBack]' started.
+Test Case '-[NotchFitTests.PreferenceTests testVerificationMismatchRollsBack]' passed (0.000 seconds).
+Test Case '-[NotchFitTests.PreferenceTests testViewModelDoesNotQuitOnFailure]' started.
+Test Case '-[NotchFitTests.PreferenceTests testViewModelDoesNotQuitOnFailure]' passed (1.005 seconds).
+Test Case '-[NotchFitTests.PreferenceTests testViewModelQuitsOnlyAfterVerification]' started.
+Test Case '-[NotchFitTests.PreferenceTests testViewModelQuitsOnlyAfterVerification]' passed (0.001 seconds).
+Test Suite 'PreferenceTests' passed at 2026-12-31 08:05:31.330.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 1.012 (1.014) seconds
+Test Suite 'NotchFitTests.xctest' passed at 2026-12-31 08:05:31.330.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 1.012 (1.014) seconds
+Test Suite 'All tests' passed at 2026-12-31 08:05:31.331.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 1.012 (1.016) seconds
