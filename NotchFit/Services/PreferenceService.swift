@@ -69,26 +69,42 @@ final class PreferenceEngine {
         return (current, current)
     }
 
-    func apply(_ target: Preferences) -> OperationResult {
+    /// Only explicitly selected keys may be written. Always read both keys before
+    /// and after the operation; unrelated values can change outside NotchFit.
+    func apply(_ target: Preferences, keys: Set<PreferenceKey> = Set(PreferenceKey.allCases)) -> OperationResult {
         var prior: Preferences?
-        var attempted = false
+        var attempted: Set<PreferenceKey> = []
         var notes: [String] = []
         do {
             let snapshot = try service.snapshot()
             prior = snapshot
             if try backup.original() == nil { try backup.saveOriginal(snapshot) }
-            for key in PreferenceKey.allCases where snapshot[key] != target[key] {
-                attempted = true
+            for key in PreferenceKey.allCases {
+                guard keys.contains(key) else {
+                    notes.append("Keep Current: \(key.rawValue) left untouched.")
+                    continue
+                }
+                guard snapshot[key] != target[key] else { continue }
+                attempted.insert(key)
                 try service.set(target[key], for: key)
             }
             let verified = try service.snapshot()
-            guard verified == target else { throw PreferenceError(message: "Read-back verification did not match the requested settings.") }
-            return .init(succeeded: true, message: "Both preferences verified.", current: verified, details: service.drainLog())
+            guard keys.allSatisfy({ verified[$0] == target[$0] }) else {
+                throw PreferenceError(message: "Read-back verification did not match the requested settings.")
+            }
+            for key in PreferenceKey.allCases where !keys.contains(key) && snapshot[key] != verified[key] {
+                notes.append("\(key.rawValue) changed outside NotchFit; preserved its read-back value.")
+            }
+            let message: String
+            if keys.isEmpty { message = "Both preferences read. No changes requested." }
+            else if keys.count == PreferenceKey.allCases.count { message = "Both preferences verified." }
+            else { message = "Selected preference verified. Other value read and left untouched." }
+            return .init(succeeded: true, message: message, current: verified, details: service.drainLog() + notes, didChange: !attempted.isEmpty)
         } catch {
             let failure = error.localizedDescription
-            if attempted, let prior {
-                notes.append("Attempting rollback to pre-operation values.")
-                for key in PreferenceKey.allCases {
+            if !attempted.isEmpty, let prior {
+                notes.append("Attempting rollback of only the preferences NotchFit attempted to write.")
+                for key in PreferenceKey.allCases where attempted.contains(key) {
                     do {
                         // Read may fail; still try restoring the known snapshot.
                         if (try? service.read(key)) != prior[key] { try service.set(prior[key], for: key) }
@@ -96,9 +112,9 @@ final class PreferenceEngine {
                 }
                 do {
                     let restored = try service.snapshot()
-                    let ok = restored == prior
-                    notes.append(ok ? "Rollback verified." : "Rollback verification failed.")
-                    return .init(succeeded: false, message: failure + (ok ? "\nOriginal operation values restored." : "\nRollback incomplete. Review Advanced Details."), current: restored, details: service.drainLog() + notes)
+                    let ok = attempted.allSatisfy { restored[$0] == prior[$0] }
+                    notes.append(ok ? "Rollback verified for attempted keys." : "Rollback verification failed.")
+                    return .init(succeeded: false, message: failure + (ok ? "\nAttempted preferences restored." : "\nRollback incomplete. Review Advanced Details."), current: restored, details: service.drainLog() + notes)
                 } catch {
                     notes.append("Rollback verification: \(error.localizedDescription)")
                     return .init(succeeded: false, message: failure + "\nRollback could not be verified. Review Advanced Details.", current: nil, details: service.drainLog() + notes)

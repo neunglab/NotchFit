@@ -1,4 +1,5 @@
 import AppKit
+import CoreServices
 import SwiftUI
 
 @main
@@ -12,10 +13,16 @@ struct NotchFitApp {
     }
 }
 
+final class PreviewDisplay: ObservableObject {
+    @Published private(set) var metrics = MenuBarDisplayMetrics.fallback
+    func update(screen: NSScreen?) { metrics = MenuBarDisplayMetrics.read(screen: screen) }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var window: NSWindow?
     private var model: SettingsViewModel?
     private var mockService: MockPreferenceService?
+    private let previewDisplay = PreviewDisplay()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let arguments = ProcessInfo.processInfo.arguments
@@ -39,18 +46,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let model = SettingsViewModel(engine: PreferenceEngine(service: service, backup: backup), mock: useMock)
         self.model = model
         model.quit = { NSApp.terminate(nil) }
+        model.presentLogoutConfirmation = { [weak self] in self?.showLogoutConfirmation() }
+        model.requestLogout = {
+            // Debug and --mock must never send a real logout event.
+            guard !useMock else { return }
+            try Self.requestSystemLogout()
+        }
         installMenu()
-        let controller = NSHostingController(rootView: MainView(model: model, onAbout: { [weak self] in self?.showAbout(nil) }))
+        let controller = NSHostingController(rootView: MainView(model: model, onAbout: { [weak self] in self?.showAbout(nil) }, previewDisplay: previewDisplay))
         let window = NSWindow(contentViewController: controller)
         window.title = "NotchFit"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-        window.setContentSize(NSSize(width: 480, height: 610))
+        window.setContentSize(NSSize(width: 480, height: 680))
         window.contentMinSize = NSSize(width: 460, height: 510)
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.center()
         self.window = window
         window.makeKeyAndOrderFront(nil)
+        previewDisplay.update(screen: window.screen)
         NSApp.activate(ignoringOtherApps: true)
         model.load { [weak self] in
             if useMock { self?.runLifecycleProbe(arguments: arguments) }
@@ -59,9 +73,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        model?.busy == true ? .terminateCancel : .terminateNow
+        (model?.busy == true || model?.pendingLogoutQuit != nil) ? .terminateCancel : .terminateNow
     }
-    func windowShouldClose(_ sender: NSWindow) -> Bool { model?.busy != true }
+    func windowShouldClose(_ sender: NSWindow) -> Bool { model?.busy != true && model?.pendingLogoutQuit == nil }
+    func windowDidChangeScreen(_ notification: Notification) {
+        previewDisplay.update(screen: (notification.object as? NSWindow)?.screen)
+    }
+    func windowDidChangeScreenProfile(_ notification: Notification) {
+        previewDisplay.update(screen: (notification.object as? NSWindow)?.screen)
+    }
+
+    private func showLogoutConfirmation() {
+        guard let window, let model, model.pendingLogoutQuit != nil else { return }
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = "Settings Saved Successfully"
+        alert.informativeText = "Log out and log back in to apply the menu bar changes. You can log out now or continue working and apply them at your next login.\n\nSave your open documents before logging out."
+        if model.mock {
+            alert.informativeText += "\n\nMock mode: no real logout will occur."
+        }
+        // Later is the safe default (Return); only an explicit click on Log Out Now requests logout.
+        alert.addButton(withTitle: "Later")
+        alert.addButton(withTitle: "Log Out Now").keyEquivalent = ""
+        alert.beginSheetModal(for: window) { [weak model] response in
+            model?.resolveLogout(now: response == .alertSecondButtonReturn)
+        }
+    }
+
+    private static func requestSystemLogout() throws {
+        // Apple's documented normal logout event. No forced termination, keyboard
+        // simulation, root access, helper process, or wait for the session to end.
+        let event = NSAppleEventDescriptor(eventClass: AEEventClass(kCoreEventClass),
+            eventID: AEEventID(kAELogOut),
+            targetDescriptor: NSAppleEventDescriptor(bundleIdentifier: "com.apple.loginwindow"),
+            returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
+        guard let descriptor = event.aeDesc else {
+            throw PreferenceError(message: "Could not create the logout request.")
+        }
+        let status = AESendMessage(descriptor, nil, AESendMode(kAENoReply | kAECanInteract), 300)
+        guard status == noErr else {
+            throw PreferenceError(message: "macOS returned error \(status).")
+        }
+    }
 
     @objc private func showAbout(_ sender: Any?) {
         let paragraph = NSMutableParagraphStyle()
@@ -123,6 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             model.usePreset(6, 4)
             model.apply(quitAfter: true) { result in
                 print("PROBE verified=\(result.succeeded)"); fflush(stdout)
+                model.resolveLogout(now: false)
             }
             print("PROBE close-blocked=\(!windowShouldClose(window)) quit-blocked=\(applicationShouldTerminate(NSApp) == .terminateCancel)"); fflush(stdout)
         case "--probe=failure":

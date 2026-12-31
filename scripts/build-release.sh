@@ -2,24 +2,28 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-VERSION=1.0.0
 DERIVED="$ROOT/build/ReleaseDerivedData"
 STAGE="$ROOT/build/dmg-stage"
 APP="$DERIVED/Build/Products/Release/NotchFit.app"
-OUT="$ROOT/release/NotchFit-v$VERSION.dmg"
 mkdir -p "$ROOT/release" "$ROOT/build"
 xcodebuild -project NotchFit.xcodeproj -scheme NotchFit -configuration Release \
   -derivedDataPath "$DERIVED" -destination 'generic/platform=macOS' \
   ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO build
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+OUT="$ROOT/release/NotchFit-v$VERSION.dmg"
 /usr/bin/lipo "$APP/Contents/MacOS/NotchFit" -verify_arch arm64
 /usr/bin/lipo "$APP/Contents/MacOS/NotchFit" -verify_arch x86_64
 /usr/bin/codesign --verify --deep --strict "$APP"
 test -s "$APP/Contents/Resources/NotchFit.icns"
+cmp "$ROOT/LICENSE" "$APP/Contents/Resources/LICENSE"
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$APP/Contents/Info.plist")" = "NotchFit.icns"
 # Keep the original build if packaging fails. Replace a previous DMG only after verification.
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
 ditto "$APP" "$STAGE/NotchFit.app"
+cp "$ROOT/LICENSE" "$STAGE/LICENSE.txt"
+cmp "$ROOT/LICENSE" "$STAGE/LICENSE.txt"
 ln -s /Applications "$STAGE/Applications"
 TEMP="$ROOT/build/NotchFit-v$VERSION-pending.dmg"
 rm -f "$TEMP"

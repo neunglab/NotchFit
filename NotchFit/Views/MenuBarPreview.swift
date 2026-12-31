@@ -1,41 +1,89 @@
 import SwiftUI
+import AppKit
+
+struct MenuBarDisplayMetrics: Equatable {
+    let barHeight: CGFloat
+    let notchWidth: CGFloat
+    let notchHeight: CGFloat
+    let rightAreaWidth: CGFloat?
+
+    static let fallback = Self(barHeight: 24, notchWidth: 0, notchHeight: 0, rightAreaWidth: nil)
+
+    // AppKit exposes the screen's unobscured areas, not frames of other apps' menu items.
+    // No capture, Accessibility, status-item creation, polling, or private APIs.
+    static func read(screen: NSScreen?) -> Self {
+        guard let screen else { return .fallback }
+        let systemThickness = NSStatusBar.system.thickness
+        let topReserved = max(0, screen.frame.maxY - screen.visibleFrame.maxY)
+        let safeTop = screen.safeAreaInsets.top
+        let left = screen.auxiliaryTopLeftArea
+        let right = screen.auxiliaryTopRightArea
+        let measuredNotch: CGFloat
+        if let left, let right, safeTop > 0 {
+            measuredNotch = max(0, right.minX - left.maxX)
+        } else {
+            measuredNotch = 0
+        }
+        let measuredHeight = max(systemThickness, safeTop, topReserved)
+        return Self(
+            barHeight: min(64, max(18, measuredHeight)),
+            notchWidth: measuredNotch,
+            notchHeight: measuredNotch > 0 ? safeTop : 0,
+            rightAreaWidth: right?.width
+        )
+    }
+}
 
 struct MenuBarPreview: View {
-    var spacing: Double
-    var padding: Double
+    let settings: Preferences
+    let metrics: MenuBarDisplayMetrics
+
+    private var values: MenuBarPreviewValues { .init(settings) }
+    private let glyphSize: CGFloat = 15
+
     var body: some View {
         GeometryReader { geometry in
+            // This is a cropped segment of the right-hand menu bar, not a scaled
+            // miniature of the whole display. Icon geometry remains constant in points.
             let width = geometry.size.width
-            let distance = CGFloat(5 + spacing * 0.54 + padding * 0.22)
-            ZStack(alignment: .top) {
-                RoundedRectangle(cornerRadius: 9).fill(.linearGradient(colors: [Color(red: 0.14, green: 0.20, blue: 0.31), Color(red: 0.23, green: 0.35, blue: 0.48)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                HStack(spacing: 0) {
-                    HStack(spacing: 9) {
-                        Image(systemName: "apple.logo").font(.system(size: 13, weight: .semibold))
-                        Text("Finder").font(.system(size: 11, weight: .semibold))
-                        Text("File").font(.system(size: 11))
-                    }
-                    Spacer(minLength: 85)
-                    HStack(spacing: distance) {
-                        Image(systemName: "wifi")
-                        Image(systemName: "battery.75percent")
-                        Image(systemName: "magnifyingglass")
-                            .padding(.horizontal, CGFloat(padding * 0.20))
-                            .padding(.vertical, 5)
-                            .background(.white.opacity(0.23), in: RoundedRectangle(cornerRadius: 4))
-                        Image(systemName: "slider.horizontal.3")
-                    }.font(.system(size: 12, weight: .medium))
+            let shownNotch = min(metrics.notchWidth, width * 0.44)
+            let remainingWidth = max(0, width - shownNotch)
+            let rightWidth = min(remainingWidth, metrics.rightAreaWidth ?? remainingWidth)
+            HStack(spacing: 0) {
+                if shownNotch > 0 {
+                    UnevenRoundedRectangle(bottomLeadingRadius: 7, bottomTrailingRadius: 7)
+                        .fill(.black)
+                        .frame(width: shownNotch, height: min(metrics.notchHeight, metrics.barHeight))
+                        .frame(height: metrics.barHeight, alignment: .top)
                 }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .frame(height: 33)
-                UnevenRoundedRectangle(bottomLeadingRadius: 9, bottomTrailingRadius: 9)
-                    .fill(.black)
-                    .frame(width: min(100, width * 0.23), height: 22)
+                Spacer(minLength: 0)
+                HStack(spacing: values.effectiveGap) {
+                    Image(systemName: "wifi")
+                    Image(systemName: "battery.75percent")
+                    Image(systemName: "magnifyingglass")
+                        .background {
+                            RoundedRectangle(cornerRadius: 5)
+                                .fill(.primary.opacity(0.14))
+                                .padding(.horizontal, -values.selectionPadding)
+                                .frame(height: max(16, metrics.barHeight - 6))
+                        }
+                    Image(systemName: "slider.horizontal.3")
+                }
+                .font(.system(size: glyphSize, weight: .medium))
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, max(6, values.selectionPadding))
+                .frame(width: rightWidth, height: metrics.barHeight, alignment: .trailing)
+                .clipped()
             }
-            .clipped()
-        }.frame(height: 42)
-         .accessibilityElement(children: .ignore)
-         .accessibilityLabel("Simulated menu bar. Spacing \(Int(spacing)), padding \(Int(padding)).")
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .overlay {
+                RoundedRectangle(cornerRadius: 6).strokeBorder(.primary.opacity(0.10), lineWidth: 1)
+            }
+        }
+        .frame(height: metrics.barHeight)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Estimated menu bar preview. Spacing \(settings.spacing.display), selection padding \(settings.padding.display).")
     }
 }
