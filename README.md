@@ -5,7 +5,7 @@
 <h1 align="center">NotchFit</h1>
 
 <p align="center">
-  A lightweight, native macOS utility for reclaiming menu bar space.
+  A lightweight, open-source macOS utility to customize menu bar spacing and padding. Designed for MacBooks with a notch. Configure once, quit, and enjoy. No background processes.
 </p>
 
 <p align="center">
@@ -19,6 +19,10 @@
 ![Apple Silicon and Intel](https://img.shields.io/badge/Architecture-ARM64%20%7C%20x86__64-555555)
 ![Swift](https://img.shields.io/badge/Swift-SwiftUI-F05138)
 ![License](https://img.shields.io/badge/License-MIT-green)
+![Distribution](https://img.shields.io/badge/Distribution-Preview-orange)
+
+> [!IMPORTANT]
+> **Preview release — not Apple-notarized.** NotchFit is free and open source under the MIT License. The downloadable DMG is intended for testing and uses ad-hoc code signing, not an Apple Developer ID signature. macOS Gatekeeper may warn about or block the app. If you prefer not to install a non-notarized binary, build it from the published source using Xcode. Keep macOS security protections enabled.
 
 ## Why NotchFit?
 
@@ -51,16 +55,31 @@ NotchFit is an **on-demand configuration utility**, not a persistent menu bar ma
 
 The current release was built and tested with mocks on an Apple Silicon Mac. Intel and macOS 14 runtime compatibility have not been independently verified.
 
-### Install
+### Download and install (preview DMG)
+
+The source code is available in this repository. Preview binaries are distributed through [GitHub Releases](https://github.com/neunglab/NotchFit/releases) when a DMG has been published. They are provided for testing and feedback, not as fully validated production builds.
 
 1. Open the project's [GitHub Releases](https://github.com/neunglab/NotchFit/releases) page.
-2. If a DMG is attached to a release, download `NotchFit-v1.1.1.dmg` (or the corresponding version).
+2. If a DMG is attached to a release, download `NotchFit-v1.1.2.dmg` (or the corresponding version).
 3. Open the disk image and drag **NotchFit** to the **Applications** folder.
 4. Launch NotchFit from Applications.
 
 If there is no published DMG asset yet, follow the [build instructions](#building-from-source) to create one locally.
 
-> **Distribution note:** the current local build uses ad-hoc code signing and has not been notarized by Apple. Gatekeeper may therefore prevent it from opening when downloaded on another Mac. Use a trusted source build or a properly Developer ID-signed and notarized release. Do not disable macOS security protections.
+### Code signing and Gatekeeper
+
+| Distribution check | Preview DMG |
+| --- | --- |
+| Ad-hoc code signature | Verified locally |
+| Hardened Runtime | Enabled |
+| Apple Developer ID signature | Not included |
+| Apple Notarization | Not performed |
+
+Gatekeeper may refuse to open the downloaded app because it cannot verify the developer or notarization status. This is a normal macOS security check. Do not disable Gatekeeper or remove quarantine metadata to install NotchFit. If the preview is blocked, use the [source build instructions](#building-from-source) instead, or wait for a Developer ID-signed and notarized release.
+
+See Apple's [Notarizing macOS software before distribution](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution/) for more information on the distinction between code signing and notarization.
+
+A verified local signature and DMG checksum do not establish Apple approval, runtime compatibility, or the absence of bugs. The preview is offered as-is under the MIT License. Please report reproducible issues on [GitHub Issues](https://github.com/neunglab/NotchFit/issues).
 
 ### Use
 
@@ -162,7 +181,7 @@ Create a universal Release DMG (Xcode command-line tools required):
 The verified, compressed DMG will be saved in:
 
 ```text
-release/NotchFit-v1.1.1.dmg
+release/NotchFit-v1.1.2.dmg
 ```
 
 The script verifies both architecture slices, the local code signature, the app icon, the bundled license, and the DMG checksum before replacing the release file. It removes the temporary app and staging files only after successful packaging.
@@ -175,13 +194,13 @@ The most recent mock suite passed 23 tests, including the logout confirmation, L
 
 ## Privacy
 
-NotchFit runs locally, does not collect telemetry, and does not retain a helper or status item when closed. Its original-preference backup is stored locally. The GitHub link in the About window opens your browser only when clicked.
+NotchFit runs locally, does not collect telemetry, and does not retain a helper or status item when closed. Its original-preference backup is stored locally. The GitHub link in the About window opens the NotchFit Releases page in your browser only when clicked.
 
 ## About
 
 **Sittichai Taykum** — Network Engineer, CCIE #67220
 
-GitHub: [neunglab](https://github.com/neunglab)
+GitHub: [neunglab](https://github.com/neunglab) · [NotchFit Releases](https://github.com/neunglab/NotchFit/releases)
 
 Choose **NotchFit > About NotchFit** or click the version number in the main window to view author credits and the release/build version.
 

@@ -121,15 +121,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         paragraph.alignment = .center
         paragraph.lineSpacing = 3
         let credits = NSMutableAttributedString(
-            string: "NAME: Sittichai Taykum\nNetwork Engineer\nCCIE # 67220\nGitHub: neunglab",
+            string: "NAME: Sittichai Taykum\nNetwork Engineer\nCCIE # 67220\nGitHub: NotchFit Releases",
             attributes: [
                 .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
                 .foregroundColor: NSColor.labelColor,
                 .paragraphStyle: paragraph
             ]
         )
-        let githubRange = (credits.string as NSString).range(of: "neunglab")
-        if let url = URL(string: "https://github.com/neunglab") {
+        let githubRange = (credits.string as NSString).range(of: "NotchFit Releases")
+        if let url = URL(string: "https://github.com/neunglab/NotchFit/releases") {
             credits.addAttribute(.link, value: url, range: githubRange)
         }
 

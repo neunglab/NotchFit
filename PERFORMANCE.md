@@ -70,3 +70,13 @@ Date: 2026-12-31. Apple Silicon development environment as above.
 - Final Release size: 3,264 KiB (~3.19 MiB); DMG 2,284,869 bytes (~2.18 MiB). Both architecture slices, version 1.1.1 (3), strict ad-hoc signature, Apple Events automation entitlement (without get-task-allow), usage description, icon/license resources, and DMG checksum verified.
 - No real preferences modified or actual logout requested during development/testing. Native alert rendering, real logout delivery/permission behavior, and final DMG mounting/installing have not been exercised; interactive Release resource and lifecycle measurements remain pending. No new background service or third-party dependency.
 - Previous DMGs retained. Temporary app/build artifacts removed after verification.
+
+## NotchFit v1.1.2 (build 4) — About release link
+
+Date: 2026-12-31. About NotchFit now links directly to the project's GitHub Releases page. The author name, role, CCIE number and bundle-derived version are retained.
+
+- 23/23 mock XCTest cases passed. No real preferences modified or logout requested.
+- Universal Release app built and strict ad-hoc signature, version 1.1.2 (4), both architecture slices, release URL in the compiled binary, bundled MIT license and DMG checksum verified.
+- App allocated size: 3,264 KiB (~3.19 MiB); DMG: 2,284,815 bytes (~2.18 MiB).
+- About panel rendering and link activation have not been GUI-tested for this update. No Apple notarization or new production resource measurements.
+- Older DMGs retained; temporary app and build artifacts removed after verification.
